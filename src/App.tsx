@@ -463,7 +463,7 @@ export default function App() {
       />
 
       {/* Main Workspace: 12-Month Wall Poster + Contextual Side Inspector */}
-      <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row items-start gap-6">
+      <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row items-start gap-6 print:p-0 print:m-0 print:block print:max-w-none">
         <YearPoster
           year={store.year}
           yearMemo={store.yearMemos[store.year] ?? ''}

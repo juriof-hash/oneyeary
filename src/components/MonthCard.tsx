@@ -88,10 +88,10 @@ export const MonthCard: React.FC<MonthCardProps> = ({
     (toolMode === 'paint-cycle' || toolMode === 'eraser') && paintUnit === 'week';
 
   return (
-    <section className="flex flex-col select-none">
+    <section className="print-month-card flex flex-col select-none">
       {/* Month Header matching wall calendar */}
-      <div className="flex items-baseline gap-1.5 mb-2">
-        <span className="font-display text-2xl font-bold tracking-tight text-slate-900 tabular-nums leading-none">
+      <div className="flex items-baseline gap-1.5 mb-2 print:mb-1">
+        <span className="font-display text-2xl print:text-xl font-bold tracking-tight text-slate-900 tabular-nums leading-none">
           {monthNumStr}
         </span>
         <span className="text-xs font-medium text-slate-500">
@@ -145,7 +145,7 @@ export const MonthCard: React.FC<MonthCardProps> = ({
             >
               {row.cells.map((cell, colIdx) => {
                 if (!cell.dateStr || cell.dayNumber === null) {
-                  return <div key={`empty-${row.weekKey}-${colIdx}`} className="h-[34px]" />;
+                  return <div key={`empty-${row.weekKey}-${colIdx}`} className="h-[34px] print:h-[27px]" />;
                 }
 
                 const dateStr = cell.dateStr;
@@ -240,19 +240,19 @@ export const MonthCard: React.FC<MonthCardProps> = ({
                     onMouseEnter={() => {
                       onCellMouseEnter(dateStr);
                     }}
-                    className={`group relative h-[34px] flex flex-col items-center justify-start pt-[3px] transition-colors ${
+                    className={`group relative h-[34px] print:h-[27px] flex flex-col items-center justify-start pt-[3px] print:pt-[2px] transition-colors ${
                       !isWeekPaintMode ? 'cursor-pointer' : ''
                     } ${
                       isSelected
-                        ? 'ring-1.5 ring-inset ring-blue-600 bg-blue-50/40 z-10'
+                        ? 'ring-1.5 ring-inset ring-blue-600 bg-blue-50/40 z-10 print:ring-0 print:bg-transparent'
                         : ''
                     } ${
                       inRangePreview || isRangeAnchor
-                        ? 'bg-indigo-100/80'
+                        ? 'bg-indigo-100/80 print:bg-transparent'
                         : ''
                     } ${
                       isPreviewWeekCell && toolMode === 'paint-cycle' && !showHighlighter
-                        ? 'bg-blue-100/50'
+                        ? 'bg-blue-100/50 print:bg-transparent'
                         : ''
                     }`}
                   >

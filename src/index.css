@@ -46,10 +46,9 @@
   background: rgba(148, 163, 184, 0.6);
 }
 
-/* Print optimization: fit the 12-month wall poster cleanly on landscape/portrait paper */
+/* Print optimization: fit the 12-month wall poster (3 cols x 4 rows) cleanly on one page */
 @media print {
   @page {
-    size: A3 portrait;
     margin: 8mm;
   }
 
@@ -66,9 +65,22 @@
   .print-poster {
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: none !important;
+  }
+
+  .print-poster-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    column-gap: 18px !important;
+    row-gap: 14px !important;
+  }
+
+  .print-month-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

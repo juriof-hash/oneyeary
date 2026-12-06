@@ -109,24 +109,24 @@ export const YearPoster: React.FC<YearPosterProps> = ({
   return (
     <div className="print-poster bg-white border border-slate-200 rounded-2xl shadow-xs p-5 sm:p-7 lg:p-8 flex-1 min-w-0">
       {/* Poster Top Header: Giant Year + Interactive "memo." */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-end pb-5 mb-5 border-b border-slate-200">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-end pb-5 mb-5 border-b border-slate-200 print:block print:pb-3 print:mb-4 print:border-slate-300">
         <div className="md:col-span-5 flex flex-col">
-          <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-blue-700 leading-none tabular-nums">
+          <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-blue-700 leading-none tabular-nums print:text-5xl">
             {year}
           </h1>
-          <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500 tabular-nums">
-            <span>{cycles.length}개 회차</span>
+          <div className="no-print mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
+            <span className="whitespace-nowrap">{cycles.length}개 회차</span>
             <span aria-hidden="true">·</span>
-            <span>수업 표시 {totalMarkedDays}일</span>
+            <span className="whitespace-nowrap">수업 표시 {totalMarkedDays}일</span>
             <span aria-hidden="true">·</span>
-            <span>기간 일정 {yearPeriodsCount}건</span>
+            <span className="whitespace-nowrap">기간 일정 {yearPeriodsCount}건</span>
             <span aria-hidden="true">·</span>
-            <span>날짜 메모 {totalDayNotes}건</span>
+            <span className="whitespace-nowrap">날짜 메모 {totalDayNotes}건</span>
           </div>
         </div>
 
         {/* Editable "memo." area inspired directly by the wall calendar photo */}
-        <div className="md:col-span-7 flex flex-col">
+        <div className="no-print md:col-span-7 flex flex-col">
           <div className="flex items-center justify-between mb-1">
             <span className="font-display text-sm font-bold text-slate-800 tracking-tight">
               memo.
@@ -143,7 +143,7 @@ export const YearPoster: React.FC<YearPosterProps> = ({
       </div>
 
       {/* Interactive 4-Week Cycle Legend Strip */}
-      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 pb-4 border-b border-slate-100">
+      <div className="no-print mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 pb-4 border-b border-slate-100">
         {cycleStats.map(({ cycle, weekCount, firstDate, lastDate }) => {
           const color = getCycleColor(cycle.colorId);
           const isActive = activeCycleId === cycle.id && toolMode === 'paint-cycle';
@@ -174,8 +174,8 @@ export const YearPoster: React.FC<YearPosterProps> = ({
         })}
       </div>
 
-      {/* 12-Month Wall Poster Grid (3x4 on wide desktop, matching photo) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-7 gap-y-7">
+      {/* 12-Month Wall Poster Grid (3x4 on wide desktop & print) */}
+      <div className="print-poster-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-3 gap-x-7 gap-y-7">
         {Array.from({ length: 12 }, (_, idx) => (
           <MonthCard
             key={`${year}-${idx}`}
