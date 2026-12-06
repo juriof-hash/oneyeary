@@ -107,7 +107,7 @@ export const YearPoster: React.FC<YearPosterProps> = ({
   );
 
   return (
-    <div className="print-poster relative overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-xs px-5 sm:px-8 lg:px-10 pt-8 pb-8 print:px-[9mm] print:pt-[9mm] print:pb-[7mm] flex-1 min-w-0">
+    <div className="print-poster relative overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-xs px-5 sm:px-8 lg:px-10 pt-8 pb-8 print:px-[9mm] print:pt-[9mm] print:pb-[11mm] flex-1 min-w-0">
       {/* Poster Background Image */}
       <img
         src="/assets/aistudio/image_7bb96e9c.png"
@@ -117,25 +117,35 @@ export const YearPoster: React.FC<YearPosterProps> = ({
       />
 
       <div className="relative z-10 flex flex-col print:h-full print:justify-between">
-        {/* Poster Top Header: Centered Giant Year (clears top-left wave) + Screen Memo */}
-        <div className="flex flex-col items-center gap-4 pb-5 mb-5 border-b border-slate-200/90 print:gap-0 print:pb-[2.5mm] print:mb-[3.5mm] print:border-slate-300">
-          <div className="flex flex-col items-center text-center">
-            <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-blue-800 leading-none tabular-nums print:text-[42px]">
-              {year}
-            </h1>
-            <div className="no-print mt-2.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
-              <span className="whitespace-nowrap">{cycles.length}개 회차</span>
-              <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">수업 표시 {totalMarkedDays}일</span>
-              <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">기간 일정 {yearPeriodsCount}건</span>
-              <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">날짜 메모 {totalDayNotes}건</span>
+        {/* Poster Top Header: Year at 1/3 point & Logo at 2/3 point */}
+        <div className="flex flex-col gap-4 pb-5 mb-5 border-b border-slate-200/90 print:gap-0 print:pb-[2.5mm] print:mb-[3.5mm] print:border-slate-300">
+          <div className="flex flex-col items-center gap-3 sm:grid sm:grid-cols-6 sm:items-center print:grid print:grid-cols-6 print:items-center">
+            <div className="sm:col-start-2 sm:col-span-2 print:col-start-2 print:col-span-2 flex justify-center">
+              <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-blue-800 leading-none tabular-nums print:text-[42px]">
+                {year}
+              </h1>
+            </div>
+            <div className="sm:col-start-4 sm:col-span-2 print:col-start-4 print:col-span-2 flex justify-center">
+              <img
+                src="/assets/aistudio/logo_the_jaram_0638cf12.png"
+                alt="더자람키즈센터 학원"
+                className="h-9 sm:h-10 print:h-[8.5mm] w-auto object-contain select-none"
+              />
             </div>
           </div>
 
+          <div className="no-print flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
+            <span className="whitespace-nowrap">{cycles.length}개 회차</span>
+            <span aria-hidden="true">·</span>
+            <span className="whitespace-nowrap">수업 표시 {totalMarkedDays}일</span>
+            <span aria-hidden="true">·</span>
+            <span className="whitespace-nowrap">기간 일정 {yearPeriodsCount}건</span>
+            <span aria-hidden="true">·</span>
+            <span className="whitespace-nowrap">날짜 메모 {totalDayNotes}건</span>
+          </div>
+
           {/* Editable "memo." area inspired directly by the wall calendar photo */}
-          <div className="no-print w-full max-w-xl flex flex-col">
+          <div className="no-print w-full max-w-xl mx-auto flex flex-col">
             <div className="flex items-center justify-between mb-0.5">
               <span className="font-display text-xs font-bold text-slate-700 tracking-tight">
                 memo.
@@ -207,15 +217,6 @@ export const YearPoster: React.FC<YearPosterProps> = ({
               onWeekRowMouseEnter={onWeekRowMouseEnter}
             />
           ))}
-        </div>
-
-        {/* Bottom Academy Logo */}
-        <div className="mt-8 pt-2 flex justify-center print:mt-[3mm] print:pt-0">
-          <img
-            src="/assets/aistudio/logo_the_jaram_0638cf12.png"
-            alt="더자람키즈센터 학원"
-            className="h-9 sm:h-11 print:h-[8.5mm] w-auto object-contain select-none"
-          />
         </div>
       </div>
     </div>
