@@ -66,7 +66,6 @@
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
-    padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: none !important;
@@ -76,7 +75,7 @@
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     column-gap: 18px !important;
-    row-gap: 14px !important;
+    row-gap: 11px !important;
   }
 
   .print-month-card {

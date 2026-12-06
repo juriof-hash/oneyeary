@@ -145,7 +145,7 @@ export const MonthCard: React.FC<MonthCardProps> = ({
             >
               {row.cells.map((cell, colIdx) => {
                 if (!cell.dateStr || cell.dayNumber === null) {
-                  return <div key={`empty-${row.weekKey}-${colIdx}`} className="h-[34px] print:h-[27px]" />;
+                  return <div key={`empty-${row.weekKey}-${colIdx}`} className="h-[34px] print:h-[25px]" />;
                 }
 
                 const dateStr = cell.dateStr;
@@ -240,7 +240,7 @@ export const MonthCard: React.FC<MonthCardProps> = ({
                     onMouseEnter={() => {
                       onCellMouseEnter(dateStr);
                     }}
-                    className={`group relative h-[34px] print:h-[27px] flex flex-col items-center justify-start pt-[3px] print:pt-[2px] transition-colors ${
+                    className={`group relative h-[34px] print:h-[25px] flex flex-col items-center justify-start pt-[3px] print:pt-[1.5px] transition-colors ${
                       !isWeekPaintMode ? 'cursor-pointer' : ''
                     } ${
                       isSelected
