@@ -279,7 +279,7 @@ export function generateFourWeekCycles(
     const created: CycleDefinition = {
       id: `cycle-${year}-${order}`,
       order,
-      label: `${order}회차`,
+      label: order <= 12 ? `${order}월 수업` : `${order}회차`,
       colorId,
     };
     cycles.push(created);
@@ -422,12 +422,15 @@ export function createEmptyStore(year: number): CalendarStore {
   return {
     year,
     classDays: [1, 2, 3, 4, 5],
-    cycles: [
-      { id: `cycle-${year}-1`, order: 1, label: '1회차', colorId: 'lime' },
-      { id: `cycle-${year}-2`, order: 2, label: '2회차', colorId: 'sky' },
-      { id: `cycle-${year}-3`, order: 3, label: '3회차', colorId: 'amber' },
-      { id: `cycle-${year}-4`, order: 4, label: '4회차', colorId: 'lime' },
-    ],
+    cycles: Array.from({ length: 12 }, (_, idx) => {
+      const monthNum = idx + 1;
+      return {
+        id: `cycle-${year}-${monthNum}`,
+        order: monthNum,
+        label: `${monthNum}월 수업`,
+        colorId: DEFAULT_CYCLE_SEQUENCE[idx % DEFAULT_CYCLE_SEQUENCE.length],
+      };
+    }),
     dateCycleMap: {},
     daySchedules: {},
     periods: [],

@@ -46,13 +46,20 @@
   background: rgba(148, 163, 184, 0.6);
 }
 
-/* Print optimization: fit the 12-month wall poster (3 cols x 4 rows) cleanly on one page */
+/* Print optimization: full-bleed A4 portrait (zero page margin, 3 cols x 4 rows) */
 @media print {
   @page {
-    margin: 8mm;
+    size: A4 portrait;
+    margin: 0;
   }
 
+  html,
   body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    overflow: hidden !important;
     background: #ffffff !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -67,15 +74,18 @@
     border: none !important;
     border-radius: 0 !important;
     margin: 0 !important;
-    width: 100% !important;
+    width: 210mm !important;
+    height: 297mm !important;
     max-width: none !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
   }
 
   .print-poster-grid {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    column-gap: 18px !important;
-    row-gap: 11px !important;
+    column-gap: 6mm !important;
+    row-gap: 4mm !important;
   }
 
   .print-month-card {

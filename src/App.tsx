@@ -33,7 +33,12 @@ function loadInitialStore(): CalendarStore {
     if (raw) {
       const parsed = JSON.parse(raw) as CalendarStore;
       if (parsed && typeof parsed.year === 'number' && Array.isArray(parsed.cycles)) {
-        return parsed;
+        const normalizedCycles = parsed.cycles.map((c) =>
+          c.order >= 1 && c.order <= 12 && c.label === `${c.order}회차`
+            ? { ...c, label: `${c.order}월 수업` }
+            : c
+        );
+        return { ...parsed, cycles: normalizedCycles };
       }
     }
   } catch {
@@ -148,7 +153,7 @@ export default function App() {
     const newCycle: CycleDefinition = {
       id: `cycle-${store.year}-${Date.now()}`,
       order: nextOrder,
-      label: `${nextOrder}회차`,
+      label: nextOrder <= 12 ? `${nextOrder}월 수업` : `${nextOrder}회차`,
       colorId: nextColor,
     };
     setStore((prev) => ({ ...prev, cycles: [...prev.cycles, newCycle] }));
@@ -218,7 +223,7 @@ export default function App() {
                 const created: CycleDefinition = {
                   id: `cycle-${prev.year}-${nextOrder}-${Date.now()}`,
                   order: nextOrder,
-                  label: `${nextOrder}회차`,
+                  label: nextOrder <= 12 ? `${nextOrder}월 수업` : `${nextOrder}회차`,
                   colorId: nextColor,
                 };
                 nextCycles = [...prev.cycles, created];
@@ -394,15 +399,54 @@ export default function App() {
     });
   };
 
-  const handleAssignDateCycle = (dateStr: string, cycleId: string | null) => {
+  const handleAssignDateMonthClass = (
+    dateStr: string,
+    monthNum: number | null,
+    applyToWeek: boolean
+  ) => {
     setStore((prev) => {
       const nextMap = { ...prev.dateCycleMap };
-      if (cycleId === null) {
-        delete nextMap[dateStr];
-      } else {
-        nextMap[dateStr] = cycleId;
+      const targetDates = applyToWeek
+        ? getWeekDatesForDate(dateStr).filter((ds) => {
+            const d = parseDateStr(ds);
+            return (
+              d.getFullYear() === prev.year && prev.classDays.includes(d.getDay())
+            );
+          })
+        : [dateStr];
+
+      if (monthNum === null) {
+        for (const ds of targetDates) {
+          delete nextMap[ds];
+        }
+        return { ...prev, dateCycleMap: nextMap };
       }
-      return { ...prev, dateCycleMap: nextMap };
+
+      let nextCycles = prev.cycles;
+      let targetCycle =
+        prev.cycles.find((c) => c.order === monthNum) ??
+        prev.cycles.find((c) => c.label.startsWith(`${monthNum}월`));
+
+      if (!targetCycle) {
+        targetCycle = {
+          id: `cycle-${prev.year}-${monthNum}-${Date.now()}`,
+          order: monthNum,
+          label: `${monthNum}월 수업`,
+          colorId:
+            DEFAULT_CYCLE_SEQUENCE[
+              (monthNum - 1) % DEFAULT_CYCLE_SEQUENCE.length
+            ],
+        };
+        nextCycles = [...prev.cycles, targetCycle].sort(
+          (a, b) => a.order - b.order
+        );
+      }
+
+      for (const ds of targetDates) {
+        nextMap[ds] = targetCycle.id;
+      }
+
+      return { ...prev, cycles: nextCycles, dateCycleMap: nextMap };
     });
   };
 
@@ -506,7 +550,7 @@ export default function App() {
           }}
           cycles={store.cycles}
           dateCycleMap={store.dateCycleMap}
-          onAssignDateCycle={handleAssignDateCycle}
+          onAssignDateMonthClass={handleAssignDateMonthClass}
           daySchedules={store.daySchedules}
           onSaveDaySchedule={handleSaveDaySchedule}
           onDeleteDaySchedule={handleDeleteDaySchedule}

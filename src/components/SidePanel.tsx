@@ -37,7 +37,11 @@ interface SidePanelProps {
   onSelectDate: (dateStr: string) => void;
   cycles: CycleDefinition[];
   dateCycleMap: Record<string, string>;
-  onAssignDateCycle: (dateStr: string, cycleId: string | null) => void;
+  onAssignDateMonthClass: (
+    dateStr: string,
+    monthNum: number | null,
+    applyToWeek: boolean
+  ) => void;
   daySchedules: Record<string, DaySchedule>;
   onSaveDaySchedule: (schedule: DaySchedule) => void;
   onDeleteDaySchedule: (dateStr: string) => void;
@@ -65,7 +69,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onSelectDate,
   cycles,
   dateCycleMap,
-  onAssignDateCycle,
+  onAssignDateMonthClass,
   daySchedules,
   onSaveDaySchedule,
   onDeleteDaySchedule,
@@ -90,6 +94,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   const [marker, setMarker] = useState<DayMarkerStyle>('circle');
   const [color, setColor] = useState('#DC2626');
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [applyMonthToWeek, setApplyMonthToWeek] = useState(false);
+  const [countMode, setCountMode] = useState<'calendar' | 'assigned'>('assigned');
 
   useEffect(() => {
     if (existingDay) {
@@ -129,6 +135,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
 
   const selectedHoliday = selectedDate ? KOREAN_HOLIDAYS[selectedDate] : undefined;
   const selectedCycleId = selectedDate ? dateCycleMap[selectedDate] : undefined;
+  const selectedCycle = cycles.find((c) => c.id === selectedCycleId);
   const selectedPeriods = useMemo(() => {
     if (!selectedDate) return [];
     return periods.filter(
@@ -170,6 +177,9 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   const { monthlyClassCounts, totalYearClassDays } = useMemo(() => {
     const counts = Array<number>(12).fill(0);
     let total = 0;
+    const cycleById: Record<string, CycleDefinition> = {};
+    for (const c of cycles) cycleById[c.id] = c;
+
     for (const [ds, cid] of Object.entries(dateCycleMap)) {
       if (!cid || !ds.startsWith(`${year}-`)) continue;
       if (daySchedules[ds]?.marker === 'off') continue;
@@ -177,14 +187,24 @@ export const SidePanel: React.FC<SidePanelProps> = ({
         (p) => p.excludeFromClasses && ds >= p.startDate && ds <= p.endDate
       );
       if (excludedByPeriod) continue;
-      const monthIdx = Number(ds.slice(5, 7)) - 1;
-      if (monthIdx >= 0 && monthIdx < 12) {
-        counts[monthIdx] += 1;
-        total += 1;
+
+      if (countMode === 'calendar') {
+        const monthIdx = Number(ds.slice(5, 7)) - 1;
+        if (monthIdx >= 0 && monthIdx < 12) {
+          counts[monthIdx] += 1;
+          total += 1;
+        }
+      } else {
+        const cycle = cycleById[cid];
+        const mNum = cycle?.order;
+        if (mNum && mNum >= 1 && mNum <= 12) {
+          counts[mNum - 1] += 1;
+          total += 1;
+        }
       }
     }
     return { monthlyClassCounts: counts, totalYearClassDays: total };
-  }, [dateCycleMap, daySchedules, periods, year]);
+  }, [cycles, dateCycleMap, daySchedules, periods, year, countMode]);
 
   return (
     <aside className="no-print w-full lg:w-[340px] xl:w-[360px] shrink-0 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto thin-scrollbar lg:pr-1 flex flex-col gap-4">
@@ -252,30 +272,93 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                     )}
                   </div>
 
-                  {/* Cycle Membership Quick Selector */}
-                  <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-500">4주 수업 회차</span>
-                    <select
-                      value={selectedCycleId ?? ''}
-                      onChange={(e) =>
-                        onAssignDateCycle(
+                  {/* 1-Click Month Class Adjustment (몇 월 수업인지 조정) */}
+                  <div className="mt-3 pt-2.5 border-t border-slate-100">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-semibold text-slate-700">
+                        수업 월 지정
+                      </span>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={applyMonthToWeek}
+                          onChange={(e) => setApplyMonthToWeek(e.target.checked)}
+                          className="accent-blue-700 rounded cursor-pointer"
+                        />
+                        <span>이 주 수업일 전체 적용</span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {Array.from({ length: 12 }, (_, idx) => {
+                        const monthNum = idx + 1;
+                        const matchingCycle =
+                          cycles.find((c) => c.order === monthNum) ??
+                          cycles.find((c) => c.label.startsWith(`${monthNum}월`));
+                        const isAssigned =
+                          Boolean(selectedCycle) &&
+                          matchingCycle?.id === selectedCycle?.id;
+                        const swatchColor = matchingCycle
+                          ? getCycleColor(matchingCycle.colorId)
+                          : CYCLE_PALETTE[idx % 3];
+
+                        return (
+                          <button
+                            key={monthNum}
+                            type="button"
+                            onClick={() =>
+                              onAssignDateMonthClass(
+                                selectedDate,
+                                isAssigned && !applyMonthToWeek ? null : monthNum,
+                                applyMonthToWeek
+                              )
+                            }
+                            className={`flex items-center justify-center gap-1 py-1.5 px-1.5 text-xs rounded-lg border transition-colors cursor-pointer ${
+                              isAssigned
+                                ? 'bg-slate-900 text-white border-slate-900 font-semibold'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-[2px] border border-black/15 shrink-0"
+                              style={{ backgroundColor: swatchColor.swatchHex }}
+                            />
+                            <span className="tabular-nums">{monthNum}월</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAssignDateMonthClass(
                           selectedDate,
-                          e.target.value ? e.target.value : null
+                          null,
+                          applyMonthToWeek
                         )
                       }
-                      className="text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:border-blue-600 cursor-pointer"
+                      disabled={!selectedCycleId && !applyMonthToWeek}
+                      className={`mt-1.5 w-full py-1.5 text-xs rounded-lg border transition-colors cursor-pointer ${
+                        !selectedCycleId
+                          ? 'bg-slate-100 text-slate-400 border-slate-200 font-medium'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 font-medium'
+                      }`}
                     >
-                      <option value="">미배정</option>
-                      {cycles.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
+                      {applyMonthToWeek
+                        ? '이 주 수업 표시 해제 (미배정)'
+                        : '이 날짜 수업 표시 해제 (미배정)'}
+                    </button>
+
+                    {existingDay?.marker === 'off' && (
+                      <p className="mt-1.5 text-[11px] text-rose-600">
+                        현재 이 날짜는 &apos;당일 휴강 처리&apos; 되어 있어 달력 형광펜이 숨겨집니다.
+                      </p>
+                    )}
                   </div>
 
                   {selectedPeriods.length > 0 && (
-                    <div className="mt-2 flex flex-col gap-1">
+                    <div className="mt-2.5 flex flex-col gap-1">
                       {selectedPeriods.map((p) => {
                         const pColor = PERIOD_PALETTE[p.colorId];
                         return (
@@ -658,10 +741,36 @@ export const SidePanel: React.FC<SidePanelProps> = ({
 
       {/* Monthly Class Day Count Summary (1월~12월) */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs shrink-0">
-        <div className="flex items-center justify-between mb-2.5">
-          <span className="text-xs font-bold text-slate-800">
-            {year}년 월별 수업 일수
-          </span>
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-800">
+              월별 수업 일수
+            </span>
+            <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-md border border-slate-200/70">
+              <button
+                type="button"
+                onClick={() => setCountMode('assigned')}
+                className={`px-1.5 py-0.5 text-[10px] font-semibold rounded transition-colors cursor-pointer ${
+                  countMode === 'assigned'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                수업월
+              </button>
+              <button
+                type="button"
+                onClick={() => setCountMode('calendar')}
+                className={`px-1.5 py-0.5 text-[10px] font-semibold rounded transition-colors cursor-pointer ${
+                  countMode === 'calendar'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                달력월
+              </button>
+            </div>
+          </div>
           <span className="text-xs font-semibold text-blue-700 font-mono-num tabular-nums">
             총 {totalYearClassDays}일
           </span>

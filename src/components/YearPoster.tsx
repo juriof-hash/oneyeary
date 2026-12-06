@@ -107,7 +107,7 @@ export const YearPoster: React.FC<YearPosterProps> = ({
   );
 
   return (
-    <div className="print-poster relative overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-xs px-5 sm:px-8 lg:px-10 pt-10 pb-8 print:px-7 print:pt-11 print:pb-8 flex-1 min-w-0">
+    <div className="print-poster relative overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-xs px-5 sm:px-8 lg:px-10 pt-8 pb-8 print:px-[9mm] print:pt-[9mm] print:pb-[7mm] flex-1 min-w-0">
       {/* Poster Background Image */}
       <img
         src="/assets/aistudio/image_7bb96e9c.png"
@@ -116,40 +116,40 @@ export const YearPoster: React.FC<YearPosterProps> = ({
         className="pointer-events-none select-none absolute inset-0 w-full h-full object-fill z-0"
       />
 
-      <div className="relative z-10 flex flex-col">
-        {/* Poster Top Header: Giant Year + Interactive "memo." */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-end pb-5 mb-5 border-b border-slate-200/90 print:block print:pb-2.5 print:mb-3 print:border-slate-300">
-          <div className="md:col-span-5 flex flex-col">
-            <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-blue-700 leading-none tabular-nums print:text-[42px]">
+      <div className="relative z-10 flex flex-col print:h-full print:justify-between">
+        {/* Poster Top Header: Centered Giant Year (clears top-left wave) + Screen Memo */}
+        <div className="flex flex-col items-center gap-4 pb-5 mb-5 border-b border-slate-200/90 print:gap-0 print:pb-[2.5mm] print:mb-[3.5mm] print:border-slate-300">
+          <div className="flex flex-col items-center text-center">
+            <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-blue-800 leading-none tabular-nums print:text-[42px]">
               {year}
             </h1>
-          <div className="no-print mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
-            <span className="whitespace-nowrap">{cycles.length}개 회차</span>
-            <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">수업 표시 {totalMarkedDays}일</span>
-            <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">기간 일정 {yearPeriodsCount}건</span>
-            <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">날짜 메모 {totalDayNotes}건</span>
+            <div className="no-print mt-2.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
+              <span className="whitespace-nowrap">{cycles.length}개 회차</span>
+              <span aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">수업 표시 {totalMarkedDays}일</span>
+              <span aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">기간 일정 {yearPeriodsCount}건</span>
+              <span aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">날짜 메모 {totalDayNotes}건</span>
+            </div>
           </div>
-        </div>
 
-        {/* Editable "memo." area inspired directly by the wall calendar photo */}
-        <div className="no-print md:col-span-7 flex flex-col">
-          <div className="flex items-center justify-between mb-1">
-            <span className="font-display text-sm font-bold text-slate-800 tracking-tight">
-              memo.
-            </span>
+          {/* Editable "memo." area inspired directly by the wall calendar photo */}
+          <div className="no-print w-full max-w-xl flex flex-col">
+            <div className="flex items-center justify-between mb-0.5">
+              <span className="font-display text-xs font-bold text-slate-700 tracking-tight">
+                memo.
+              </span>
+            </div>
+            <input
+              type="text"
+              value={yearMemo}
+              onChange={(e) => onYearMemoChange(e.target.value)}
+              placeholder="연간 학원 운영 메모를 입력하세요 (예: 4주 단위 수업, 방학 및 시험대비 기간)"
+              className="w-full text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 bg-transparent border-b border-slate-300 focus:border-blue-600 focus:outline-none py-1 transition-colors"
+            />
           </div>
-          <input
-            type="text"
-            value={yearMemo}
-            onChange={(e) => onYearMemoChange(e.target.value)}
-            placeholder="연간 학원 운영 메모를 입력하세요 (예: 4주 단위 수업, 방학 및 시험대비 기간)"
-            className="w-full text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 bg-transparent border-b border-slate-300 focus:border-blue-600 focus:outline-none py-1.5 transition-colors"
-          />
         </div>
-      </div>
 
       {/* Interactive 4-Week Cycle Legend Strip */}
       <div className="no-print mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 pb-4 border-b border-slate-100">
@@ -184,7 +184,7 @@ export const YearPoster: React.FC<YearPosterProps> = ({
       </div>
 
         {/* 12-Month Wall Poster Grid (3x4 on wide desktop & print) */}
-        <div className="print-poster-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-3 gap-x-7 gap-y-7">
+        <div className="print-poster-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-3 gap-x-7 gap-y-7 print:flex-1 print:content-between">
           {Array.from({ length: 12 }, (_, idx) => (
             <MonthCard
               key={`${year}-${idx}`}
@@ -210,11 +210,11 @@ export const YearPoster: React.FC<YearPosterProps> = ({
         </div>
 
         {/* Bottom Academy Logo */}
-        <div className="mt-8 pt-2 flex justify-center print:mt-4 print:pt-1">
+        <div className="mt-8 pt-2 flex justify-center print:mt-[3mm] print:pt-0">
           <img
             src="/assets/aistudio/logo_the_jaram_0638cf12.png"
             alt="더자람키즈센터 학원"
-            className="h-9 sm:h-11 print:h-7 w-auto object-contain select-none"
+            className="h-9 sm:h-11 print:h-[8.5mm] w-auto object-contain select-none"
           />
         </div>
       </div>
