@@ -167,9 +167,28 @@ export const SidePanel: React.FC<SidePanelProps> = ({
     return counts;
   }, [cycles, dateCycleMap, year]);
 
+  const { monthlyClassCounts, totalYearClassDays } = useMemo(() => {
+    const counts = Array<number>(12).fill(0);
+    let total = 0;
+    for (const [ds, cid] of Object.entries(dateCycleMap)) {
+      if (!cid || !ds.startsWith(`${year}-`)) continue;
+      if (daySchedules[ds]?.marker === 'off') continue;
+      const excludedByPeriod = periods.some(
+        (p) => p.excludeFromClasses && ds >= p.startDate && ds <= p.endDate
+      );
+      if (excludedByPeriod) continue;
+      const monthIdx = Number(ds.slice(5, 7)) - 1;
+      if (monthIdx >= 0 && monthIdx < 12) {
+        counts[monthIdx] += 1;
+        total += 1;
+      }
+    }
+    return { monthlyClassCounts: counts, totalYearClassDays: total };
+  }, [dateCycleMap, daySchedules, periods, year]);
+
   return (
-    <aside className="no-print w-full lg:w-[340px] xl:w-[360px] shrink-0 flex flex-col gap-4">
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+    <aside className="no-print w-full lg:w-[340px] xl:w-[360px] shrink-0 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto thin-scrollbar lg:pr-1 flex flex-col gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col shrink-0">
         {/* Segmented Tabs */}
         <div className="grid grid-cols-3 p-1 bg-slate-100 border-b border-slate-200">
           <button
@@ -404,7 +423,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                   아직 등록된 날짜 일정이 없습니다.
                 </p>
               ) : (
-                <div className="max-h-52 overflow-y-auto thin-scrollbar divide-y divide-slate-100">
+                <div className="divide-y divide-slate-100">
                   {sortedDaySchedules.map((item) => (
                     <button
                       key={item.date}
@@ -465,7 +484,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 방학, 상담주간, 특강 등 여러 날에 걸친 기간 일정을 추가해 보세요.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto thin-scrollbar">
+              <div className="divide-y divide-slate-100">
                 {sortedPeriods.map((period) => {
                   const pColor = PERIOD_PALETTE[period.colorId];
                   const dayDiff =
@@ -555,7 +574,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </button>
             </div>
 
-            <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto thin-scrollbar">
+            <div className="divide-y divide-slate-100">
               {cycles.map((cycle) => {
                 const metric = cycleMetrics[cycle.id];
                 const weekCount = metric ? metric.weeks.size : 0;
@@ -637,8 +656,39 @@ export const SidePanel: React.FC<SidePanelProps> = ({
         )}
       </div>
 
+      {/* Monthly Class Day Count Summary (1월~12월) */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs shrink-0">
+        <div className="flex items-center justify-between mb-2.5">
+          <span className="text-xs font-bold text-slate-800">
+            {year}년 월별 수업 일수
+          </span>
+          <span className="text-xs font-semibold text-blue-700 font-mono-num tabular-nums">
+            총 {totalYearClassDays}일
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {monthlyClassCounts.map((count, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70 text-xs tabular-nums"
+            >
+              <span className="text-slate-500 font-medium">{idx + 1}월</span>
+              <span
+                className={`font-mono-num ${
+                  count > 0
+                    ? 'text-slate-900 font-semibold'
+                    : 'text-slate-400 font-normal'
+                }`}
+              >
+                {count}일
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Sticky Post-it Note Card (inspired by the yellow post-it in the photo!) */}
-      <div className="bg-[#FEF9C3] border border-amber-200/80 rounded-2xl p-4 shadow-xs">
+      <div className="bg-[#FEF9C3] border border-amber-200/80 rounded-2xl p-4 shadow-xs shrink-0">
         <div className="flex items-center gap-1.5 mb-2 text-amber-900">
           <StickyNote className="w-4 h-4" />
           <span className="text-xs font-bold">포스트잇 메모</span>
