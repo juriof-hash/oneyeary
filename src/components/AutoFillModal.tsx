@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { Wand2, X } from 'lucide-react';
 import { CycleColorId } from '../types/calendar';
-import { CYCLE_PALETTE, WEEKDAY_SHORT_KO } from '../utils/dateUtils';
+import {
+  CYCLE_PALETTE,
+  getFirstMondayOfYear,
+  WEEKDAY_SHORT_KO,
+} from '../utils/dateUtils';
 
 interface AutoFillModalProps {
   year: number;
@@ -31,7 +35,7 @@ export const AutoFillModal: React.FC<AutoFillModalProps> = ({
   onClose,
   onApply,
 }) => {
-  const [startDate, setStartDate] = useState(`${year}-01-05`);
+  const [startDate, setStartDate] = useState(() => getFirstMondayOfYear(year));
   const [classDays, setClassDays] = useState<number[]>(initialClassDays);
   const [skipHolidayWeeks, setSkipHolidayWeeks] = useState(true);
   const [skipSinglePublicHolidays, setSkipSinglePublicHolidays] = useState(false);

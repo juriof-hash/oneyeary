@@ -5,12 +5,14 @@ import {
   Check,
   Edit3,
   Layers,
+  Minus,
   Plus,
   StickyNote,
   Trash2,
+  Type,
   Wand2,
 } from 'lucide-react';
-import { KOREAN_HOLIDAYS } from '../data/koreanHolidays';
+import { getHolidayInfo } from '../data/koreanHolidays';
 import {
   CycleColorId,
   CycleDefinition,
@@ -57,6 +59,8 @@ interface SidePanelProps {
   onOpenAutoFill: () => void;
   stickyNote: string;
   onStickyNoteChange: (note: string) => void;
+  labelFontSizePt: number;
+  onLabelFontSizeChange: (nextPt: number) => void;
 }
 
 const MARKER_COLORS = ['#DC2626', '#2563EB', '#059669', '#D97706', '#7C3AED'];
@@ -85,6 +89,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onOpenAutoFill,
   stickyNote,
   onStickyNoteChange,
+  labelFontSizePt,
+  onLabelFontSizeChange,
 }) => {
   const existingDay = selectedDate ? daySchedules[selectedDate] : undefined;
 
@@ -102,13 +108,13 @@ export const SidePanel: React.FC<SidePanelProps> = ({
       setTitle(existingDay.title || '');
       setTime(existingDay.time || '');
       setMemo(existingDay.memo || '');
-      setMarker(existingDay.marker || 'none');
+      setMarker(existingDay.marker || 'label');
       setColor(existingDay.color || '#DC2626');
     } else {
       setTitle('');
       setTime('');
       setMemo('');
-      setMarker('circle');
+      setMarker('label');
       setColor('#DC2626');
     }
     setSavedFeedback(false);
@@ -117,7 +123,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   const handleSaveDay = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDate) return;
-    if (!title.trim() && !memo.trim() && marker === 'none') {
+    if (!title.trim() && !memo.trim() && (marker === 'none' || marker === 'label')) {
       onDeleteDaySchedule(selectedDate);
       return;
     }
@@ -133,7 +139,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
     setTimeout(() => setSavedFeedback(false), 1500);
   };
 
-  const selectedHoliday = selectedDate ? KOREAN_HOLIDAYS[selectedDate] : undefined;
+  const selectedHoliday = selectedDate ? getHolidayInfo(selectedDate) : undefined;
   const selectedCycleId = selectedDate ? dateCycleMap[selectedDate] : undefined;
   const selectedCycle = cycles.find((c) => c.id === selectedCycleId);
   const selectedPeriods = useMemo(() => {
@@ -419,8 +425,9 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                         }
                         className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none cursor-pointer"
                       >
-                        <option value="circle">동그라미 강조</option>
-                        <option value="none">점 표시만</option>
+                        <option value="label">라벨만 표시</option>
+                        <option value="circle">동그라미 + 라벨</option>
+                        <option value="none">점 + 라벨</option>
                         <option value="off">당일 휴강 처리</option>
                       </select>
                     </div>
@@ -459,6 +466,44 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                       placeholder="세부 안내사항을 입력하세요"
                       className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none resize-none"
                     />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                      <Type className="w-3.5 h-3.5 text-slate-400" />
+                      <span>달력 라벨 글씨 크기</span>
+                    </span>
+                    <div className="inline-flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onLabelFontSizeChange(
+                            Math.max(4, Math.round((labelFontSizePt - 0.5) * 2) / 2)
+                          )
+                        }
+                        disabled={labelFontSizePt <= 4}
+                        className="p-0.5 text-slate-600 hover:text-slate-900 hover:bg-white disabled:opacity-40 rounded cursor-pointer"
+                        aria-label="라벨 글씨 작게"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="text-xs font-semibold font-mono-num tabular-nums text-slate-800 w-10 text-center">
+                        {labelFontSizePt.toFixed(1)}pt
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onLabelFontSizeChange(
+                            Math.min(10, Math.round((labelFontSizePt + 0.5) * 2) / 2)
+                          )
+                        }
+                        disabled={labelFontSizePt >= 10}
+                        className="p-0.5 text-slate-600 hover:text-slate-900 hover:bg-white disabled:opacity-40 rounded cursor-pointer"
+                        aria-label="라벨 글씨 크게"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2 pt-1">

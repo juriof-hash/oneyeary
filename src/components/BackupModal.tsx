@@ -129,7 +129,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               className="flex items-center gap-2 w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>2026년 기본 예시 스케줄 다시 불러오기</span>
+              <span>{store.year}년 기본 4주 예시 스케줄 다시 불러오기</span>
             </button>
 
             {!confirmClear ? (

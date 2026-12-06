@@ -18,7 +18,7 @@ export interface CycleDefinition {
   colorId: CycleColorId;
 }
 
-export type DayMarkerStyle = 'none' | 'circle' | 'star' | 'off';
+export type DayMarkerStyle = 'label' | 'none' | 'circle' | 'star' | 'off';
 
 export interface DaySchedule {
   date: string; // YYYY-MM-DD
@@ -45,6 +45,7 @@ export interface CalendarStore {
   year: number;
   classDays: number[]; // 0=Sun..6=Sat, default [1,2,3,4,5]
   cycles: CycleDefinition[];
+  cyclesByYear?: Record<number, CycleDefinition[]>;
   // Map of date string (YYYY-MM-DD) -> cycleId
   dateCycleMap: Record<string, string>;
   // Map of date string (YYYY-MM-DD) -> DaySchedule
@@ -55,4 +56,8 @@ export interface CalendarStore {
   yearMemos: Record<number, string>;
   // Sticky scratchpad note
   stickyNotes: Record<number, string>;
+  // Calendar sub-label font size in pt (0.5pt steps, default 6.0)
+  labelFontSizePt?: number;
+  // Year heading color hex (default #1E40AF)
+  yearColor?: string;
 }

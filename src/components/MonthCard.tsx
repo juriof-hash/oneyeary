@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { KOREAN_HOLIDAYS } from '../data/koreanHolidays';
+import { getHolidayInfo } from '../data/koreanHolidays';
 import {
   CycleDefinition,
   DaySchedule,
@@ -33,6 +33,7 @@ interface MonthCardProps {
   onCellMouseEnter: (dateStr: string) => void;
   onWeekRowMouseDown: (weekAnyDateStr: string, e: React.MouseEvent) => void;
   onWeekRowMouseEnter: (weekAnyDateStr: string) => void;
+  labelFontSizePt: number;
 }
 
 export const MonthCard: React.FC<MonthCardProps> = ({
@@ -53,6 +54,7 @@ export const MonthCard: React.FC<MonthCardProps> = ({
   onCellMouseEnter,
   onWeekRowMouseDown,
   onWeekRowMouseEnter,
+  labelFontSizePt,
 }) => {
   const rows = useMemo(() => getMonthWeekRows(year, monthIndex), [year, monthIndex]);
 
@@ -145,11 +147,11 @@ export const MonthCard: React.FC<MonthCardProps> = ({
             >
               {row.cells.map((cell, colIdx) => {
                 if (!cell.dateStr || cell.dayNumber === null) {
-                  return <div key={`empty-${row.weekKey}-${colIdx}`} className="h-[34px] print:h-[25px]" />;
+                  return <div key={`empty-${row.weekKey}-${colIdx}`} className="min-h-[34px] print:min-h-[25px]" />;
                 }
 
                 const dateStr = cell.dateStr;
-                const holiday = KOREAN_HOLIDAYS[dateStr];
+                const holiday = getHolidayInfo(dateStr);
                 const daySchedule = daySchedules[dateStr];
                 const isOffDay = daySchedule?.marker === 'off';
 
@@ -200,14 +202,18 @@ export const MonthCard: React.FC<MonthCardProps> = ({
                   cell.dayOfWeek === 0 || Boolean(holiday?.isPublicHoliday);
                 const isBlueText = !isRedText && cell.dayOfWeek === 6;
 
+                const periodLabelOnCell =
+                  primaryPeriod &&
+                  (dateStr === primaryPeriod.startDate || colIdx === 0 || cell.dayNumber === 1)
+                    ? primaryPeriod.title
+                    : undefined;
+
+                const dayScheduleLabel =
+                  daySchedule?.title?.trim() ||
+                  (daySchedule?.marker === 'off' ? '휴강' : undefined);
+
                 const subLabel =
-                  daySchedule?.marker === 'off'
-                    ? '휴강'
-                    : holiday?.name ??
-                      (primaryPeriod &&
-                      (dateStr === primaryPeriod.startDate || colIdx === 0 || cell.dayNumber === 1)
-                        ? primaryPeriod.title
-                        : undefined);
+                  dayScheduleLabel ?? periodLabelOnCell ?? holiday?.name;
 
                 const periodColor = primaryPeriod
                   ? PERIOD_PALETTE[primaryPeriod.colorId]
@@ -240,7 +246,7 @@ export const MonthCard: React.FC<MonthCardProps> = ({
                     onMouseEnter={() => {
                       onCellMouseEnter(dateStr);
                     }}
-                    className={`group relative h-[34px] print:h-[25px] flex flex-col items-center justify-start pt-[3px] print:pt-[1.5px] transition-colors ${
+                    className={`group relative min-h-[34px] print:min-h-[25px] flex flex-col items-center justify-start pt-[3px] pb-[4px] print:pt-[1.5px] print:pb-[3px] transition-colors ${
                       !isWeekPaintMode ? 'cursor-pointer' : ''
                     } ${
                       isSelected
@@ -307,36 +313,46 @@ export const MonthCard: React.FC<MonthCardProps> = ({
                       {cell.dayNumber}
                     </span>
 
-                    {/* Single-day schedule dot indicator */}
-                    {daySchedule && (daySchedule.title || daySchedule.memo) && (
-                      <span
-                        className="absolute top-[3px] right-[3px] w-[4.5px] h-[4.5px] rounded-full z-10"
-                        style={{
-                          backgroundColor: daySchedule.color || '#2563EB',
-                        }}
-                      />
-                    )}
+                    {/* Single-day schedule dot indicator (hidden in 'label' only and 'circle' modes) */}
+                    {daySchedule &&
+                      daySchedule.marker === 'none' &&
+                      (daySchedule.title || daySchedule.memo) && (
+                        <span
+                          className="absolute top-[3px] right-[3px] w-[4.5px] h-[4.5px] rounded-full z-10"
+                          style={{
+                            backgroundColor: daySchedule.color || '#2563EB',
+                          }}
+                        />
+                      )}
 
-                    {/* Compact Holiday / Period Micro Label */}
+                    {/* Compact Day Schedule / Period / Holiday Label */}
                     {subLabel && (
                       <span
-                        className={`relative z-10 text-[7.5px] leading-[9px] max-w-full px-0.5 truncate ${
-                          daySchedule?.marker === 'off'
-                            ? 'text-rose-600 font-semibold'
+                        className={`relative z-10 max-w-full px-[1px] truncate ${
+                          dayScheduleLabel
+                            ? 'font-semibold'
                             : holiday?.isPublicHoliday
                               ? 'text-rose-500 font-medium'
-                              : primaryPeriod && periodColor
+                              : periodLabelOnCell && periodColor
                                 ? 'font-semibold'
                                 : 'text-slate-400'
                         }`}
-                        style={
-                          !holiday?.isPublicHoliday &&
-                          daySchedule?.marker !== 'off' &&
-                          primaryPeriod &&
-                          periodColor
-                            ? { color: periodColor.text }
-                            : undefined
-                        }
+                        style={{
+                          fontSize: `${labelFontSizePt}pt`,
+                          lineHeight: 1.15,
+                          ...(dayScheduleLabel
+                            ? {
+                                color:
+                                  daySchedule?.marker === 'off'
+                                    ? '#DC2626'
+                                    : daySchedule?.color || '#1D4ED8',
+                              }
+                            : !holiday?.isPublicHoliday &&
+                                periodLabelOnCell &&
+                                periodColor
+                              ? { color: periodColor.text }
+                              : {}),
+                        }}
                       >
                         {subLabel}
                       </span>

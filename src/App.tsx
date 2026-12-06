@@ -15,11 +15,14 @@ import {
   ToolMode,
 } from './types/calendar';
 import {
+  createDefaultCyclesForYear,
   createEmptyStore,
-  createInitial2026Store,
+  createInitialStoreForYear,
   DEFAULT_CYCLE_SEQUENCE,
   formatDateStr,
   generateFourWeekCycles,
+  getDefaultPlanningYear,
+  getFirstMondayOfYear,
   getWeekDatesForDate,
   normalizeRange,
   parseDateStr,
@@ -27,24 +30,51 @@ import {
 
 const STORAGE_KEY = 'academy_year_calendar_v1';
 
+function normalizeCycleLabels(cycles: CycleDefinition[]): CycleDefinition[] {
+  return cycles.map((c) =>
+    c.order >= 1 && c.order <= 12 && c.label === `${c.order}회차`
+      ? { ...c, label: `${c.order}월 수업` }
+      : c
+  );
+}
+
+function normalizeStore(parsed: CalendarStore): CalendarStore {
+  const normalizedCycles = normalizeCycleLabels(parsed.cycles);
+  const normalizedByYear: Record<number, CycleDefinition[]> = {
+    ...(parsed.cyclesByYear ?? {}),
+  };
+  for (const [yr, list] of Object.entries(normalizedByYear)) {
+    if (Array.isArray(list)) {
+      normalizedByYear[Number(yr)] = normalizeCycleLabels(list);
+    }
+  }
+  if (!normalizedByYear[parsed.year]) {
+    normalizedByYear[parsed.year] = normalizedCycles;
+  }
+  return {
+    ...parsed,
+    cycles: normalizedCycles,
+    cyclesByYear: normalizedByYear,
+    daySchedules: parsed.daySchedules ?? {},
+    periods: Array.isArray(parsed.periods) ? parsed.periods : [],
+    yearMemos: parsed.yearMemos ?? {},
+    stickyNotes: parsed.stickyNotes ?? {},
+  };
+}
+
 function loadInitialStore(): CalendarStore {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as CalendarStore;
       if (parsed && typeof parsed.year === 'number' && Array.isArray(parsed.cycles)) {
-        const normalizedCycles = parsed.cycles.map((c) =>
-          c.order >= 1 && c.order <= 12 && c.label === `${c.order}회차`
-            ? { ...c, label: `${c.order}월 수업` }
-            : c
-        );
-        return { ...parsed, cycles: normalizedCycles };
+        return normalizeStore(parsed);
       }
     }
   } catch {
     // Ignore storage read errors
   }
-  return createInitial2026Store();
+  return createInitialStoreForYear(getDefaultPlanningYear());
 }
 
 function countWeeksForCycle(
@@ -68,11 +98,13 @@ export default function App() {
   const [toolMode, setToolMode] = useState<ToolMode>('inspect');
   const [paintUnit, setPaintUnit] = useState<'week' | 'day'>('week');
   const [activeCycleId, setActiveCycleId] = useState<string>(
-    () => store.cycles[0]?.id ?? 'cycle-2026-1'
+    () => store.cycles[0]?.id ?? `cycle-${store.year}-1`
   );
   const [autoAdvanceCycle, setAutoAdvanceCycle] = useState<boolean>(true);
 
-  const [selectedDate, setSelectedDate] = useState<string | null>('2026-01-07');
+  const [selectedDate, setSelectedDate] = useState<string | null>(() =>
+    getFirstMondayOfYear(store.year)
+  );
   const [sideTab, setSideTab] = useState<SideTab>('day');
 
   const [rangeAnchor, setRangeAnchor] = useState<string | null>(null);
@@ -130,8 +162,24 @@ export default function App() {
   }, []);
 
   const handleYearChange = (newYear: number) => {
-    setStore((prev) => ({ ...prev, year: newYear }));
-    setSelectedDate(`${newYear}-01-05`);
+    setStore((prev) => {
+      const savedCurrentByYear = {
+        ...(prev.cyclesByYear ?? {}),
+        [prev.year]: prev.cycles,
+      };
+      const nextCycles =
+        savedCurrentByYear[newYear] ?? createDefaultCyclesForYear(newYear);
+      return {
+        ...prev,
+        year: newYear,
+        cycles: nextCycles,
+        cyclesByYear: {
+          ...savedCurrentByYear,
+          [newYear]: nextCycles,
+        },
+      };
+    });
+    setSelectedDate(getFirstMondayOfYear(newYear));
     setRangeAnchor(null);
   };
 
@@ -156,7 +204,17 @@ export default function App() {
       label: nextOrder <= 12 ? `${nextOrder}월 수업` : `${nextOrder}회차`,
       colorId: nextColor,
     };
-    setStore((prev) => ({ ...prev, cycles: [...prev.cycles, newCycle] }));
+    setStore((prev) => {
+      const nextCycles = [...prev.cycles, newCycle];
+      return {
+        ...prev,
+        cycles: nextCycles,
+        cyclesByYear: {
+          ...(prev.cyclesByYear ?? {}),
+          [prev.year]: nextCycles,
+        },
+      };
+    });
     setActiveCycleId(newCycle.id);
     return newCycle;
   }, [store.cycles, store.year]);
@@ -233,7 +291,15 @@ export default function App() {
             }
           }
 
-          return { ...prev, cycles: nextCycles, dateCycleMap: nextMap };
+          return {
+            ...prev,
+            cycles: nextCycles,
+            cyclesByYear: {
+              ...(prev.cyclesByYear ?? {}),
+              [prev.year]: nextCycles,
+            },
+            dateCycleMap: nextMap,
+          };
         });
       }
     },
@@ -351,6 +417,10 @@ export default function App() {
         ...prev,
         classDays: config.classDays,
         cycles,
+        cyclesByYear: {
+          ...(prev.cyclesByYear ?? {}),
+          [prev.year]: cycles,
+        },
         dateCycleMap: { ...preservedOtherYears, ...dateCycleMap },
       };
     });
@@ -446,7 +516,15 @@ export default function App() {
         nextMap[ds] = targetCycle.id;
       }
 
-      return { ...prev, cycles: nextCycles, dateCycleMap: nextMap };
+      return {
+        ...prev,
+        cycles: nextCycles,
+        cyclesByYear: {
+          ...(prev.cyclesByYear ?? {}),
+          [prev.year]: nextCycles,
+        },
+        dateCycleMap: nextMap,
+      };
     });
   };
 
@@ -454,12 +532,19 @@ export default function App() {
     cycleId: string,
     updates: Partial<CycleDefinition>
   ) => {
-    setStore((prev) => ({
-      ...prev,
-      cycles: prev.cycles.map((c) =>
+    setStore((prev) => {
+      const nextCycles = prev.cycles.map((c) =>
         c.id === cycleId ? { ...c, ...updates } : c
-      ),
-    }));
+      );
+      return {
+        ...prev,
+        cycles: nextCycles,
+        cyclesByYear: {
+          ...(prev.cyclesByYear ?? {}),
+          [prev.year]: nextCycles,
+        },
+      };
+    });
   };
 
   const handleDeleteCycle = (cycleId: string) => {
@@ -469,8 +554,29 @@ export default function App() {
       for (const [ds, cid] of Object.entries(prev.dateCycleMap)) {
         if (cid !== cycleId) nextMap[ds] = cid;
       }
-      return { ...prev, cycles: nextCycles, dateCycleMap: nextMap };
+      return {
+        ...prev,
+        cycles: nextCycles,
+        cyclesByYear: {
+          ...(prev.cyclesByYear ?? {}),
+          [prev.year]: nextCycles,
+        },
+        dateCycleMap: nextMap,
+      };
     });
+  };
+
+  const labelFontSizePt = store.labelFontSizePt ?? 6;
+  const handleLabelFontSizeChange = (nextPt: number) => {
+    setStore((prev) => ({
+      ...prev,
+      labelFontSizePt: Math.min(10, Math.max(4, Math.round(nextPt * 2) / 2)),
+    }));
+  };
+
+  const yearColor = store.yearColor ?? '#1E40AF';
+  const handleYearColorChange = (colorHex: string) => {
+    setStore((prev) => ({ ...prev, yearColor: colorHex }));
   };
 
   return (
@@ -504,6 +610,10 @@ export default function App() {
         onToggleClassDay={handleToggleClassDay}
         rangeAnchor={rangeAnchor}
         onCancelRange={() => setRangeAnchor(null)}
+        labelFontSizePt={labelFontSizePt}
+        onLabelFontSizeChange={handleLabelFontSizeChange}
+        yearColor={yearColor}
+        onYearColorChange={handleYearColorChange}
       />
 
       {/* Main Workspace: 12-Month Wall Poster + Contextual Side Inspector */}
@@ -537,6 +647,8 @@ export default function App() {
           onCellMouseEnter={handleCellMouseEnter}
           onWeekRowMouseDown={handleWeekRowMouseDown}
           onWeekRowMouseEnter={handleWeekRowMouseEnter}
+          labelFontSizePt={labelFontSizePt}
+          yearColor={yearColor}
         />
 
         <SidePanel
@@ -581,6 +693,8 @@ export default function App() {
               stickyNotes: { ...prev.stickyNotes, [prev.year]: note },
             }))
           }
+          labelFontSizePt={labelFontSizePt}
+          onLabelFontSizeChange={handleLabelFontSizeChange}
         />
       </main>
 
@@ -608,17 +722,25 @@ export default function App() {
         <BackupModal
           store={store}
           onClose={() => setShowBackupModal(false)}
-          onImport={(imported) => setStore(imported)}
+          onImport={(imported) => {
+            const normalized = normalizeStore(imported);
+            setStore(normalized);
+            if (normalized.cycles[0]) {
+              setActiveCycleId(normalized.cycles[0].id);
+            }
+            setSelectedDate(getFirstMondayOfYear(normalized.year));
+          }}
           onResetToSample={() => {
-            const sample = createInitial2026Store();
+            const sample = createInitialStoreForYear(store.year);
             setStore(sample);
             setActiveCycleId(sample.cycles[0].id);
-            setSelectedDate('2026-01-07');
+            setSelectedDate(getFirstMondayOfYear(store.year));
           }}
           onClearAll={() => {
             const empty = createEmptyStore(store.year);
             setStore(empty);
             setActiveCycleId(empty.cycles[0].id);
+            setSelectedDate(getFirstMondayOfYear(store.year));
           }}
         />
       )}

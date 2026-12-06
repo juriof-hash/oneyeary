@@ -1,4 +1,4 @@
-import { KOREAN_HOLIDAYS } from '../data/koreanHolidays';
+import { getHolidayInfo } from '../data/koreanHolidays';
 import {
   CalendarStore,
   CycleColorId,
@@ -298,7 +298,7 @@ export function generateFourWeekCycles(
     const activeClassDates = weekDates.filter((ds) => {
       const wd = parseDateStr(ds).getDay();
       if (!classDays.includes(wd)) return false;
-      if (skipSinglePublicHolidays && KOREAN_HOLIDAYS[ds]?.isPublicHoliday) {
+      if (skipSinglePublicHolidays && getHolidayInfo(ds)?.isPublicHoliday) {
         return false;
       }
       if (skipVacationPeriods) {
@@ -313,7 +313,7 @@ export function generateFourWeekCycles(
     // Determine whether to skip the entire week (e.g. 설날 / 추석 week or entire week blocked)
     const holidayCountInClassDays = weekDates.filter((ds) => {
       const wd = parseDateStr(ds).getDay();
-      return classDays.includes(wd) && KOREAN_HOLIDAYS[ds]?.isPublicHoliday;
+      return classDays.includes(wd) && getHolidayInfo(ds)?.isPublicHoliday;
     }).length;
 
     const shouldSkipWholeWeek =
@@ -341,22 +341,49 @@ export function generateFourWeekCycles(
   return { cycles, dateCycleMap };
 }
 
-export function createInitial2026Store(): CalendarStore {
+export function getFirstMondayOfYear(year: number): string {
+  const d = new Date(year, 0, 1);
+  while (d.getDay() !== 1) {
+    d.setDate(d.getDate() + 1);
+  }
+  return formatDateStr(d);
+}
+
+export function getDefaultPlanningYear(): number {
+  const now = new Date();
+  // From November onward, default new setups to the upcoming year
+  return now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear();
+}
+
+export function createDefaultCyclesForYear(year: number): CycleDefinition[] {
+  return Array.from({ length: 12 }, (_, idx) => {
+    const monthNum = idx + 1;
+    return {
+      id: `cycle-${year}-${monthNum}`,
+      order: monthNum,
+      label: `${monthNum}월 수업`,
+      colorId: DEFAULT_CYCLE_SEQUENCE[idx % DEFAULT_CYCLE_SEQUENCE.length],
+    };
+  });
+}
+
+export function createInitialStoreForYear(year: number): CalendarStore {
+  const firstMonday = getFirstMondayOfYear(year);
   const periods: PeriodSchedule[] = [
     {
-      id: 'period-summer-break',
+      id: `period-${year}-summer`,
       title: '여름방학 특강/휴원',
-      startDate: '2026-08-03',
-      endDate: '2026-08-07',
+      startDate: `${year}-08-03`,
+      endDate: `${year}-08-07`,
       colorId: 'rose',
       excludeFromClasses: true,
       memo: '학원 하계 휴원 및 특강 주간',
     },
     {
-      id: 'period-counseling',
+      id: `period-${year}-counseling`,
       title: '학부모 상담주간',
-      startDate: '2026-09-14',
-      endDate: '2026-09-18',
+      startDate: `${year}-09-14`,
+      endDate: `${year}-09-18`,
       colorId: 'indigo',
       excludeFromClasses: false,
       memo: '2학기 개별 학습 상담 진행',
@@ -365,8 +392,8 @@ export function createInitial2026Store(): CalendarStore {
 
   const { cycles, dateCycleMap } = generateFourWeekCycles(
     {
-      year: 2026,
-      startDate: '2026-01-05',
+      year,
+      startDate: firstMonday,
       classDays: [1, 2, 3, 4, 5],
       skipHolidayWeeks: true,
       skipSinglePublicHolidays: false,
@@ -378,63 +405,39 @@ export function createInitial2026Store(): CalendarStore {
   );
 
   return {
-    year: 2026,
+    year,
     classDays: [1, 2, 3, 4, 5],
     cycles,
-    dateCycleMap,
-    daySchedules: {
-      '2026-01-07': {
-        date: '2026-01-07',
-        title: '신학기 반편성 테스트',
-        time: '16:00',
-        marker: 'circle',
-        color: '#2563EB',
-        memo: '신규 원생 레벨 테스트 및 반 배정',
-      },
-      '2026-09-11': {
-        date: '2026-09-11',
-        title: '보강 수업',
-        time: '18:00~20:30',
-        marker: 'circle',
-        color: '#DC2626',
-        memo: '추석 연휴 대비 보강 진행',
-      },
-      '2026-11-15': {
-        date: '2026-11-15',
-        title: '모의평가 D-Day',
-        time: '10:00',
-        marker: 'circle',
-        color: '#DC2626',
-        memo: '전원 참석 필수',
-      },
+    cyclesByYear: {
+      [year]: cycles,
     },
+    dateCycleMap,
+    daySchedules: {},
     periods,
     yearMemos: {
-      2026: '한 달 4주(20회) 기준 수업 배정 · 설날(2/16~18) 및 여름방학(8/3~7) 휴강 반영',
+      [year]: `${year}년 4주 단위 수업 배정 · 공휴일 연휴 및 방학 반영`,
     },
-    stickyNotes: {
-      2026: '교재 주문은 매 회차 3주차 금요일까지 마감하기',
-    },
+    stickyNotes: {},
+    labelFontSizePt: 6,
+    yearColor: '#1E40AF',
   };
 }
 
 export function createEmptyStore(year: number): CalendarStore {
+  const cycles = createDefaultCyclesForYear(year);
   return {
     year,
     classDays: [1, 2, 3, 4, 5],
-    cycles: Array.from({ length: 12 }, (_, idx) => {
-      const monthNum = idx + 1;
-      return {
-        id: `cycle-${year}-${monthNum}`,
-        order: monthNum,
-        label: `${monthNum}월 수업`,
-        colorId: DEFAULT_CYCLE_SEQUENCE[idx % DEFAULT_CYCLE_SEQUENCE.length],
-      };
-    }),
+    cycles,
+    cyclesByYear: {
+      [year]: cycles,
+    },
     dateCycleMap: {},
     daySchedules: {},
     periods: [],
     yearMemos: {},
     stickyNotes: {},
+    labelFontSizePt: 6,
+    yearColor: '#1E40AF',
   };
 }

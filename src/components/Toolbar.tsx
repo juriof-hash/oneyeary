@@ -2,11 +2,15 @@ import React, { useState } from 'react';
 import {
   CalendarRange,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Eraser,
   Highlighter,
+  Minus,
   MousePointerClick,
   Plus,
   Settings2,
+  Type,
 } from 'lucide-react';
 import { CycleDefinition, ToolMode } from '../types/calendar';
 import { getCycleColor, WEEKDAY_SHORT_KO } from '../utils/dateUtils';
@@ -28,9 +32,23 @@ interface ToolbarProps {
   onToggleClassDay: (dayIndex: number) => void;
   rangeAnchor: string | null;
   onCancelRange: () => void;
+  labelFontSizePt: number;
+  onLabelFontSizeChange: (nextPt: number) => void;
+  yearColor: string;
+  onYearColorChange: (colorHex: string) => void;
 }
 
-const SUPPORTED_YEARS = [2025, 2026, 2027];
+const YEAR_SELECT_OPTIONS = Array.from({ length: 31 }, (_, i) => 2020 + i);
+const YEAR_COLOR_PRESETS = [
+  { label: '딥 블루', hex: '#1E40AF' },
+  { label: '네이비', hex: '#0F172A' },
+  { label: '스카이 블루', hex: '#0284C7' },
+  { label: '에메랄드', hex: '#059669' },
+  { label: '올리브 그린', hex: '#65A30D' },
+  { label: '로즈 레드', hex: '#E11D48' },
+  { label: '앰버 오렌지', hex: '#D97706' },
+  { label: '바이올렛', hex: '#7C3AED' },
+];
 
 export const Toolbar: React.FC<ToolbarProps> = ({
   year,
@@ -49,8 +67,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onToggleClassDay,
   rangeAnchor,
   onCancelRange,
+  labelFontSizePt,
+  onLabelFontSizeChange,
+  yearColor,
+  onYearColorChange,
 }) => {
   const [showWeekdayMenu, setShowWeekdayMenu] = useState(false);
+  const [showYearColorMenu, setShowYearColorMenu] = useState(false);
 
   const activeCycle = cycles.find((c) => c.id === activeCycleId) ?? cycles[0];
   const activeColor = activeCycle ? getCycleColor(activeCycle.colorId) : null;
@@ -70,15 +93,25 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   return (
     <div className="no-print bg-white border-b border-slate-200">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Year Switcher & Class Weekdays */}
+        {/* Left: Unlimited Year Switcher & Class Weekdays */}
         <div className="flex items-center gap-3 flex-wrap">
           <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/70">
-            {SUPPORTED_YEARS.map((y) => (
+            <button
+              type="button"
+              onClick={() => onYearChange(Math.max(1990, year - 1))}
+              title="이전 연도"
+              aria-label="이전 연도"
+              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+
+            {[year - 1, year, year + 1].map((y) => (
               <button
                 key={y}
                 type="button"
                 onClick={() => onYearChange(y)}
-                className={`px-3 py-1 text-xs font-semibold font-mono-num rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1 text-xs font-semibold font-mono-num rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   year === y
                     ? 'bg-white text-blue-700 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -87,6 +120,95 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 {y}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => onYearChange(Math.min(2100, year + 1))}
+              title="다음 연도"
+              aria-label="다음 연도"
+              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+
+            <select
+              value={YEAR_SELECT_OPTIONS.includes(year) ? year : ''}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (!Number.isNaN(v) && v >= 1990) onYearChange(v);
+              }}
+              aria-label="연도 직접 선택"
+              title="연도 바로 이동 (2020~2050)"
+              className="ml-0.5 pl-1.5 pr-1 py-1 text-[11px] font-medium text-slate-500 hover:text-slate-800 bg-transparent border-l border-slate-200 focus:outline-none cursor-pointer"
+            >
+              {!YEAR_SELECT_OPTIONS.includes(year) && (
+                <option value={year}>{year}년</option>
+              )}
+              {YEAR_SELECT_OPTIONS.map((y) => (
+                <option key={y} value={y}>
+                  {y}년
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Year Heading Color Picker */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowYearColorMenu((v) => !v)}
+              title="포스터 연도 글씨 색상 변경"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
+                style={{ backgroundColor: yearColor }}
+              />
+              <span>연도 색</span>
+            </button>
+
+            {showYearColorMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onClick={() => setShowYearColorMenu(false)}
+                />
+                <div className="absolute left-0 mt-1.5 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-3 z-30">
+                  <div className="text-xs font-semibold text-slate-800 mb-2">
+                    {year} 연도 색상 선택
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 mb-3">
+                    {YEAR_COLOR_PRESETS.map((preset) => (
+                      <button
+                        key={preset.hex}
+                        type="button"
+                        onClick={() => {
+                          onYearColorChange(preset.hex);
+                          setShowYearColorMenu(false);
+                        }}
+                        title={preset.label}
+                        className={`w-full h-7 rounded-lg border transition-transform cursor-pointer ${
+                          yearColor.toLowerCase() === preset.hex.toLowerCase()
+                            ? 'scale-105 ring-2 ring-offset-1 ring-slate-900 border-white'
+                            : 'border-black/10 hover:scale-105'
+                        }`}
+                        style={{ backgroundColor: preset.hex }}
+                        aria-label={preset.label}
+                      />
+                    ))}
+                  </div>
+                  <label className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600 cursor-pointer">
+                    <span>직접 색상 지정</span>
+                    <input
+                      type="color"
+                      value={yearColor}
+                      onChange={(e) => onYearColorChange(e.target.value)}
+                      className="w-8 h-6 rounded border border-slate-200 bg-transparent cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="relative">
@@ -135,6 +257,46 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 </div>
               </>
             )}
+          </div>
+
+          {/* 0.5pt Stepper for Calendar Label Font Size */}
+          <div
+            className="inline-flex items-center gap-1 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg"
+            title="달력 날짜 아래 라벨(일정·공휴일·기간) 글씨 크기 조절 (0.5pt 단위)"
+          >
+            <Type className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span className="text-[11px] text-slate-600 whitespace-nowrap mr-0.5">
+              라벨
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onLabelFontSizeChange(
+                  Math.max(4, Math.round((labelFontSizePt - 0.5) * 2) / 2)
+                )
+              }
+              disabled={labelFontSizePt <= 4}
+              className="p-0.5 text-slate-600 hover:text-slate-900 hover:bg-white disabled:opacity-40 rounded cursor-pointer"
+              aria-label="라벨 글씨 작게"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <span className="text-xs font-semibold font-mono-num tabular-nums text-slate-800 w-10 text-center">
+              {labelFontSizePt.toFixed(1)}pt
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onLabelFontSizeChange(
+                  Math.min(10, Math.round((labelFontSizePt + 0.5) * 2) / 2)
+                )
+              }
+              disabled={labelFontSizePt >= 10}
+              className="p-0.5 text-slate-600 hover:text-slate-900 hover:bg-white disabled:opacity-40 rounded cursor-pointer"
+              aria-label="라벨 글씨 크게"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
           </div>
         </div>
 

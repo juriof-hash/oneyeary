@@ -34,6 +34,8 @@ interface YearPosterProps {
   onCellMouseEnter: (dateStr: string) => void;
   onWeekRowMouseDown: (weekAnyDateStr: string, e: React.MouseEvent) => void;
   onWeekRowMouseEnter: (weekAnyDateStr: string) => void;
+  labelFontSizePt: number;
+  yearColor: string;
 }
 
 export const YearPoster: React.FC<YearPosterProps> = ({
@@ -57,6 +59,8 @@ export const YearPoster: React.FC<YearPosterProps> = ({
   onCellMouseEnter,
   onWeekRowMouseDown,
   onWeekRowMouseEnter,
+  labelFontSizePt,
+  yearColor,
 }) => {
   // Compute date ranges & counts per cycle for the legend strip
   const cycleStats = useMemo(() => {
@@ -121,7 +125,10 @@ export const YearPoster: React.FC<YearPosterProps> = ({
         <div className="flex flex-col gap-4 pb-5 mb-5 border-b border-slate-200/90 print:gap-0 print:pb-[2.5mm] print:mb-[3.5mm] print:border-slate-300">
           <div className="flex flex-col items-center gap-3 sm:grid sm:grid-cols-6 sm:items-center print:grid print:grid-cols-6 print:items-center">
             <div className="sm:col-start-2 sm:col-span-2 print:col-start-2 print:col-span-2 flex justify-center">
-              <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-blue-800 leading-none tabular-nums print:text-[42px]">
+              <h1
+                className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight leading-none tabular-nums print:text-[42px]"
+                style={{ color: yearColor }}
+              >
                 {year}
               </h1>
             </div>
@@ -215,6 +222,7 @@ export const YearPoster: React.FC<YearPosterProps> = ({
               onCellMouseEnter={onCellMouseEnter}
               onWeekRowMouseDown={onWeekRowMouseDown}
               onWeekRowMouseEnter={onWeekRowMouseEnter}
+              labelFontSizePt={labelFontSizePt}
             />
           ))}
         </div>
